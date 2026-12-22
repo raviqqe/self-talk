@@ -46,7 +46,7 @@ export const TextArea = ({
             event.nativeEvent.isComposing
           )
         ) {
-          // Use the deprecated API because others bypass the undo history.
+          // Use the deprecated API to keep the insertion in the undo history.
           document.execCommand("insertText", false, "  ");
           event.preventDefault();
         }
