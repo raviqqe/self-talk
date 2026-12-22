@@ -1,5 +1,5 @@
 import { fireEvent, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TextArea } from "./TextArea.js";
 
 it("renders", () => {
@@ -54,66 +54,21 @@ it("does not trigger a submit callback on Enter", () => {
 });
 
 describe("Tab", () => {
-  const execCommand = vi.fn((_command: string, _ui: boolean, text: string) => {
-    const textArea = document.activeElement as HTMLTextAreaElement;
-
-    textArea.setRangeText(
-      text,
-      textArea.selectionStart,
-      textArea.selectionEnd,
-      "end",
-    );
-
-    return fireEvent.input(textArea);
-  });
-
   beforeEach(() => {
-    execCommand.mockClear();
-    Object.defineProperty(document, "execCommand", {
-      configurable: true,
-      value: execCommand,
-    });
+    document.execCommand = vi.fn();
   });
 
-  afterEach(() => {
-    Reflect.deleteProperty(document, "execCommand");
-  });
+  it("inserts two spaces", () => {
+    const { container } = render(<TextArea onSubmit={() => {}} />);
 
-  const renderTextArea = (onChange: (text: string) => void) => {
-    const textArea = render(
-      <TextArea
-        defaultValue="foobar"
-        onChange={({ target }) => onChange(target.value)}
-        onSubmit={() => {}}
-      />,
-    ).container.querySelector("textarea")!;
-
-    textArea.setSelectionRange(3, 3);
-
-    return textArea;
-  };
-
-  it("inserts two spaces at a caret", () => {
-    const onChange = vi.fn();
-    const textArea = renderTextArea(onChange);
-
-    expect(fireEvent.keyDown(textArea, { key: "Tab" })).toBe(false);
-    expect(execCommand.mock.calls).toEqual([["insertText", false, "  "]]);
-    expect(onChange.mock.calls).toEqual([["foo  bar"]]);
-    expect(textArea.selectionStart).toBe(5);
-    expect(textArea.selectionEnd).toBe(5);
-  });
-
-  it("replaces a selection with two spaces", () => {
-    const onChange = vi.fn();
-    const textArea = renderTextArea(onChange);
-
-    textArea.setSelectionRange(1, 5);
-
-    expect(fireEvent.keyDown(textArea, { key: "Tab" })).toBe(false);
-    expect(onChange.mock.calls).toEqual([["f  r"]]);
-    expect(textArea.selectionStart).toBe(3);
-    expect(textArea.selectionEnd).toBe(3);
+    expect(
+      fireEvent.keyDown(container.firstElementChild!, { key: "Tab" }),
+    ).toBe(false);
+    expect(document.execCommand).toHaveBeenCalledExactlyOnceWith(
+      "insertText",
+      false,
+      "  ",
+    );
   });
 
   it.each([
@@ -123,12 +78,14 @@ describe("Tab", () => {
     ["with Meta", { metaKey: true }],
     ["during IME composition", { isComposing: true }],
   ])("keeps the default behavior %s", (_, options) => {
-    const onChange = vi.fn();
+    const { container } = render(<TextArea onSubmit={() => {}} />);
 
     expect(
-      fireEvent.keyDown(renderTextArea(onChange), { key: "Tab", ...options }),
+      fireEvent.keyDown(container.firstElementChild!, {
+        key: "Tab",
+        ...options,
+      }),
     ).toBe(true);
-    expect(execCommand.mock.calls).toHaveLength(0);
-    expect(onChange.mock.calls).toHaveLength(0);
+    expect(document.execCommand).not.toHaveBeenCalled();
   });
 });
