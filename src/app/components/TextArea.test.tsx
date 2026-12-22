@@ -1,5 +1,5 @@
 import { fireEvent, render } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TextArea } from "./TextArea.js";
 
 it("renders", () => {
@@ -51,4 +51,41 @@ it("does not trigger a submit callback on Enter", () => {
   });
 
   expect(onSubmit.mock.calls).toHaveLength(0);
+});
+
+describe("Tab", () => {
+  beforeEach(() => {
+    document.execCommand = vi.fn();
+  });
+
+  it("inserts two spaces", () => {
+    const { container } = render(<TextArea onSubmit={() => {}} />);
+
+    expect(
+      fireEvent.keyDown(container.firstElementChild!, { key: "Tab" }),
+    ).toBe(false);
+    expect(document.execCommand).toHaveBeenCalledExactlyOnceWith(
+      "insertText",
+      false,
+      "  ",
+    );
+  });
+
+  it.each([
+    ["with Shift", { shiftKey: true }],
+    ["with Ctrl", { ctrlKey: true }],
+    ["with Alt", { altKey: true }],
+    ["with Meta", { metaKey: true }],
+    ["during IME composition", { isComposing: true }],
+  ])("keeps the default behavior %s", (_, options) => {
+    const { container } = render(<TextArea onSubmit={() => {}} />);
+
+    expect(
+      fireEvent.keyDown(container.firstElementChild!, {
+        key: "Tab",
+        ...options,
+      }),
+    ).toBe(true);
+    expect(document.execCommand).not.toHaveBeenCalled();
+  });
 });
