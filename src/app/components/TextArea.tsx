@@ -36,6 +36,19 @@ export const TextArea = ({
         ) {
           onSubmit();
           event.preventDefault();
+        } else if (
+          event.key === "Tab" &&
+          !(
+            event.altKey ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.shiftKey ||
+            event.nativeEvent.isComposing
+          )
+        ) {
+          // This deprecated API is the only way to preserve the undo history.
+          document.execCommand("insertText", false, "  ");
+          event.preventDefault();
         }
       }}
       ref={ref}
